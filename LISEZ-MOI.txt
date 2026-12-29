@@ -1,0 +1,118 @@
+Firefox 7Atomix 162.0.1 pour Windows 7 — installation avec choix de langue
+
+Compilation locale non signée de la version stable sur le canal release.
+Les ressources standard sont sélectionnées à la compilation. Les marques
+restent celles de leurs titulaires. Voir licences/branding-LICENSE.
+La fenêtre À propos identifie le portage non officiel 7Atomix.
+Les mises à jour automatiques, les rapports de plantage et les tests de
+compilation sont désactivés.
+
+Sources
+  https://github.com/mozilla-firefox/firefox
+  FIREFOX_162_0_1_RELEASE, ce6adfe35a9021167733ceda961c17a59df8928b
+  Archive de départ fournie séparément dans firefox-162.0.1.tar.gz.
+  SHA-256 63b6a8bf3074aa3b596e4269544f57893a1efe6e0fb1748ebf7f41cbd3c4b5e7
+
+Le fichier win7-source.patch rassemble les changements par rapport à cette
+archive. Il comprend les adaptations communautaires tirées de
+https://github.com/e3kskoy7wqk/Firefox-for-windows-7-REWORK/tree/7fc26fd968d6bce9a683ca7434540551c8cc82e4/162.0.1%2B2026-12-12%2B9ba5dcf09b66
+et les adaptations locales, dont les cibles Rust pour Windows 7, les sommes
+Cargo, la prise en charge de chemins anciens et le chargement différé de WinRT.
+Les en-têtes supplémentaires de helper viennent de mozilla/gecko-dev, branche
+esr52, security/sandbox/chromium. helper.ps1 génère scoped_ptr.h.
+Le code de wow_helper se compile séparément, sans binaire dans ce kit.
+Voir les licences dans les fichiers sources et le répertoire licences.
+
+Repères pour reproduire la compilation sur un hôte Windows x64 récent
+
+Les scripts reprennent les chemins de la machine de compilation. Prévoir un
+répertoire neuf D:\fx162w7\work ou adapter les chemins dans les fichiers.
+Les outils, SDK et dépendances externes ne sont pas inclus.
+
+1. Décompresser ce kit dans ce répertoire. Extraire les sources dans src
+   en retirant le premier niveau de l’archive. Depuis src, appliquer le diff
+   avec Git pour Windows, sans conversion des fins de ligne.
+
+   git -c core.autocrlf=false -c core.longpaths=true apply --whitespace=nowarn ..\win7-source.patch
+
+   Depuis la racine du kit, exécuter py -3.13 atomix-about.py
+
+   Pour la révision R2, appliquer ensuite le correctif avant de compiler.
+   py -3.13 fix7.py
+   Sous Windows 7, le module Rust shell_windows évite la requête WinRT
+   Package::Current() et vérifie directement les raccourcis épinglés.
+   La compilation incrémentale de R2 remplace xul.dll dans le paquet initial.
+   Une compilation complète à partir des sources corrigées intègre déjà la DLL.
+
+2. Environnement utilisé
+   - PowerShell 7, Git, Python 3.13, MozillaBuild 4.2.1 sous mb (avec
+     mb\msys2\tmp), SDK Windows 10.0.26100.0 et Visual Studio avec MSVC
+     14.52.37025 x64 et x86. Exposer les outils MSVC et ATL dans vc et
+     faire pointer 14.52.37025 sur ce même répertoire. Si ATL manque,
+     atl.py permet de récupérer ses fichiers à partir du catalogue installé.
+   - py -3.13 redist.py 14.44.17.14
+     Ce script utilise le catalogue Visual Studio local pour préparer les
+     redistribuables 14.44.35211.0 dans les deux dossiers de --with-redist.
+   - Rustup avec RUSTUP_HOME et CARGO_HOME définis comme dans env.ps1.
+     rustup toolchain install 1.100.1 --profile minimal --component rust-src --target i686-pc-windows-msvc --no-self-update
+   - Les outils téléchargés par mach incluent Clang 22.1.8. Un accès
+     Internet est nécessaire pour préparer les dépendances.
+
+3. Depuis la racine du kit, exécuter chaque script dans un processus neuf
+   et vérifier les journaux à chaque étape.
+   pwsh -File .\std.ps1
+   pwsh -File .\abort.ps1
+   pwsh -File .\helper.ps1
+   Copy-Item .\helper\wow_helper.exe .\src\security\sandbox\win\wow_helper\wow_helper.exe
+   pwsh -File .\atomix.ps1 -targets x86_64
+   pwsh -File .\atomix.ps1 -targets i686
+
+4. Vérifier artifacts\atomix-status.txt et les installateurs sous atomix-*\dist.
+   Le paquet x86 désactive le mini-installateur en ligne facultatif pendant
+   la commande mach package avec MAKEFLAGS=MOZ_STUB_INSTALLER=.
+
+5. La révision R3 conserve le correctif R2. Elle ajoute les règles
+   sp17/glass.css à browser-aero.css dans browser/omni.ja pendant la
+   création du paquet. Le rendu du verre et des boutons de fenêtre
+   repose sur la composition DWM de Windows 7. Le halo du bouton +
+   est local à la barre horizontale. Les fenêtres en plein écran,
+   les systèmes sans composition et les autres plateformes ne sont
+   pas ciblés par ces règles.
+
+6. La R4 ajoute le runtime C universel de Microsoft à côté de firefox.exe
+   et de default-browser-agent.exe. Prévoir le répertoire Redist du SDK
+   Windows 10.0.26100.0, avec ucrt/DLLs/x64 et ucrt/DLLs/x86. La commande
+   de lancement de Firefox depuis la dernière page de l’assistant contient
+   -purgecaches pour actualiser les ressources au démarrage. Aucun changement
+   du système ni du profil n’est nécessaire pour copier le runtime.
+
+7. Installer le module Python pefile et compiler les assistants complets.
+   py -3.13 packs.py
+   py -3.13 sp17\make.py AMD64
+   py -3.13 sp17\make.py x86
+   py -3.13 sp17\test.py
+
+   Les fichiers *-R4-SP1.exe sont créés dans sp17. Le script make.py
+   ajoute une page au début du script NSIS installer.nsi de Mozilla, puis
+   recompile cet assistant avec le même identifiant de compilation.
+   L’extracteur ouvre directement setup.exe. Il n’y a pas de second assistant.
+   multilocale.py intègre les traductions des XPI vérifiés dans les deux archives omni.ja et déclare les langues dans res/multilocale.txt. Aucune extension linguistique à activer au lancement.
+   Le premier écran propose la langue de Windows ou un choix parmi 103 langues
+   et variantes, dont en-US intégré au navigateur. Les autres pages restent
+   en anglais. Le mode silencieux conserve les paramètres Mozilla par défaut.
+   Le test Python vérifie les associations entre les 103 libellés et les codes,
+   puis les changements successifs de langue dans un répertoire temporaire.
+   Il ne lance aucune installation. Les packs sont vérifiés avec les SHA-512
+   de Mozilla pour 162.0.1. La préférence d’un profil existant peut primer
+   sur la langue choisie. Sauvegarder le profil avant la mise à niveau.
+
+Le dossier test contient le code du contrôle hors réseau. Sur une copie
+jetable de Windows 7 avec le runtime C universel, test.exe compilé en x86
+cherche amd64.exe, x86.exe et test.htm à la racine du disque de test.
+Il installe chaque version présente dans un dossier séparé et lance le
+navigateur sans interface avec un nouveau profil. Il vérifie la version,
+l’architecture, la taille et la couleur du rendu d’une page JavaScript.
+Ce contrôle ne couvre pas la navigation Internet, les extensions, les
+notifications ou les fonctions facultatives qui exigent un Windows récent.
+
+La R4 utilise WebRender logiciel par défaut pour éviter les fenêtres blanches sous VirtualBox avec Aero. Les réglages de atomix-render.js ne sont pas verrouillés.

@@ -1,0 +1,25 @@
+Firefox 7Atomix 162.0.1 R4.1 SP1
+Portage local non officiel et non signé. Voir LISEZ-MOI.txt pour la base R4.
+L’interface, la langue, le runtime C et l’assistant de la R4 restent inchangés.
+
+Le rapport APPCRASH c06d007e concerne un échec du chargement différé
+d’une DLL. Son nom manque dans le rapport. La R4.1 prend en charge les
+sept imports WinRT différés du lanceur et du moteur sous Windows 7.
+Les demandes d’activation renvoient REGDB_E_CLASSNOTREG, les chaînes
+restent valides et les autres DLL conservent le comportement normal.
+Il ne s’agit pas d’une implémentation complète de WinRT.
+
+Reproduction avec les objets de la compilation R4
+- Reprendre la procédure de LISEZ-MOI.txt jusqu’aux paquets SP1.
+- Placer r4fix et artifacts dans D:\fx162w7\work. Les chemins de l’éditeur
+  de liens et des répertoires objets sont propres à cette compilation.
+  Si l’arborescence diffère, régénérer les lignes lld-link avec mozmake
+  en mode -n pour browser/app et toolkit/library/build.
+- Exécuter py -3.13 r4fix\build.py pour les deux architectures.
+  ATOMIX_TEST_WIN7 reste limité au test autonome check.exe.
+- Depuis le dossier work\FirefoxR4 du kit, exécuter pour AMD64 puis x86
+  py -3.13 package.py AMD64 stage
+  py -3.13 package.py AMD64 pack
+  Les installateurs sont vérifiés après extraction dans un dossier temporaire.
+- Les fichiers disc.py et verify.cpp servent au contrôle en VM isolée.
+  disc.py nécessite pycdlib. Le test Google sur l’hôte est séparé.

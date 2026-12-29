@@ -1,0 +1,76 @@
+/* 7Atomix R3. Let DWM composite the whole horizontal tab strip.
+ * Use the glass capability directly, independently of platform theme names. */
+@media (-moz-windows-glass), (-moz-platform: windows-win7) and (-moz-windows-compositor) {
+  :root#main-window[customtitlebar]:is([sizemode="normal"], [sizemode="maximized"]):not([inFullscreen]) {
+    appearance: auto !important;
+    -moz-default-appearance: -moz-win-borderless-glass !important;
+    background: transparent !important;
+
+    & body,
+    & #navigator-toolbox,
+    & #toolbar-menubar,
+    & #TabsToolbar,
+    & #TabsToolbar > .toolbar-items,
+    & #tabbrowser-tabs[orient="horizontal"],
+    & #tabbrowser-tabs[orient="horizontal"] #tabbrowser-arrowscrollbox,
+    & #tabbrowser-tabs[orient="horizontal"] #tabbrowser-arrowscrollbox-periphery {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+
+    & body {
+      transition: none !important;
+      will-change: auto !important;
+    }
+
+    & #navigator-toolbox {
+      padding-top: 0 !important;
+      border-top: 0 !important;
+    }
+
+    & #appcontent {
+      appearance: auto !important;
+      -moz-default-appearance: -moz-win-exclude-glass !important;
+    }
+
+    /* The native box supplies system metrics and the WebRender clear rect.
+     * Keep the box in layout, suppress only the three client-side glyphs. */
+    & .titlebar-buttonbox-container {
+      align-items: flex-start !important;
+    }
+    & .titlebar-buttonbox {
+      appearance: auto !important;
+      -moz-default-appearance: -moz-window-button-box !important;
+      background: transparent !important;
+      flex-shrink: 0;
+    }
+    &[sizemode="maximized"] .titlebar-buttonbox {
+      -moz-default-appearance: -moz-window-button-box-maximized !important;
+      margin-inline-end: 3px !important;
+    }
+    & .titlebar-buttonbox > .titlebar-button {
+      display: none !important;
+    }
+
+    & #TabsToolbar .tabbrowser-tab:not([selected], [visuallyselected]) .tab-label,
+    & #toolbar-menubar > #menubar-items {
+      color: #14191f !important;
+      text-shadow: 0 0 3px white, 0 0 6px white, 0 0 9px white !important;
+    }
+
+    /* A soft white bloom under the plus, not a strip-wide white gradient. */
+    & #TabsToolbar :is(#tabs-newtab-button, #new-tab-button) {
+      color: #162a3d !important;
+      --toolbarbutton-icon-fill: currentColor;
+      background-image: radial-gradient(ellipse 20px 16px at 50% 56%,
+        rgb(255 255 255 / 90%) 0%, rgb(255 255 255 / 62%) 36%,
+        rgb(255 255 255 / 20%) 72%, transparent 100%) !important;
+      background-repeat: no-repeat !important;
+      background-position: center !important;
+    }
+    & #TabsToolbar :is(#tabs-newtab-button, #new-tab-button) > .toolbarbutton-icon {
+      fill: currentColor !important;
+      filter: drop-shadow(0 1px 3px white);
+    }
+  }
+}
